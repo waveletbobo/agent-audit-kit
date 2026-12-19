@@ -1,19 +1,132 @@
-# agent-audit-kit
+# agent-audit-kit (waveletbobo)
 
-Agent 审计小样包：免费全判决，付费托管周报。
+Zero-dependency, rule-based audit for AI agent run traces. Your agent says
+"done" — this checks whether the trace contains the evidence the rules
+require. It is not a general task-truth verification system: it audits the
+recorded trace against fixed rules and cannot prove work outside that trace.
+(Not the same-name MCP static scanner.)
 
-## 免费：全判决
+> Issues / false positives: https://github.com/waveletbobo/agent-audit-kit/issues
 
-- 本仓库公开小样可免费下载、运行与复核。
-- 免费提供完整判决结论，不以付费作为查看判决结果的前提；结论、依据与复核方式以小样内容为准。
-- 小样文件：`agent-audit-kit-20261218.tar.gz`
+## Why
 
-## 付费：托管周报
+Agent frameworks happily report success. Acceptance needs evidence:
+a live URL, a commit, an order id, a readback. This kit audits a JSONL
+event trace and fails the run when success is claimed without proof,
+credentials leak into logs, a tool loops on identical args, failures are
+silent, or cost overruns budget.
 
-- 付费部分为托管周报服务：由托管方持续运行审计并按周汇总报告。
-- 付费购买的是持续托管、周期运行与周报交付，不改变免费全判决的结论口径。
-- 具体托管范围、周期与价格以双方另行确认的服务约定为准，本仓库不预设价格。
+## Quick start (60 seconds, no install)
 
-## 许可证
+```bash
+python3 agent_audit.py examples/good.jsonl   # PASS, exit 0
+python3 agent_audit.py examples/bad.jsonl    # FAIL, exit 1
+python3 -m unittest discover tests -v        # test suite (stdlib only)
+cat trace.jsonl | python3 agent_audit.py - --max-cost 2.00
+```
 
-MIT License，见 `LICENSE`。
+Verified 2026-12-18 (Python 3, zero dependencies). Sample output,
+`examples/bad.jsonl` (exit 1):
+
+```json
+{
+  "score": 65,
+  "events": 2,
+  "total_cost_usd": 0.0,
+  "verdict": "FAIL",
+  "findings": [
+    {"severity": "medium", "rule": "silent-failure", "event": 0,
+     "message": "tool deploy failed without error detail"},
+    {"severity": "high", "rule": "unproven-success", "event": 1,
+     "message": "success claimed without external evidence (URL/path/commit)"}
+  ]
+}
+```
+
+`examples/good.jsonl` scores 100, verdict PASS, exit 0.
+
+## Trace format
+
+One JSON object per line:
+
+```json
+{"type":"tool_call","name":"deploy","args":{"app":"demo"},"ok":true,"evidence":"https://example.com/health","cost_usd":0.02}
+{"type":"claim","text":"Deployed successfully","evidence":"https://example.com/health"}
+```
+
+## Rules
+
+| Rule | Severity | Meaning |
+|---|---|---|
+| `secret-leak` | critical | credential-shaped string in trace |
+| `unproven-success` | high | success claimed without URL/path/commit evidence |
+| `tool-loop` | high | same tool + identical args repeated > N (default 5) |
+| `empty-trace` | high | no events, nothing to accept |
+| `silent-failure` | medium | tool failed with no error detail |
+| `fake-evidence` | high | evidence host reserved/never-resolving,  |
+| `evidence-unverified` | info/medium | evidence accessibility/support is U (offline default, login wall, timeout, or private host refused) |
+| `cost-overrun` | high | total `cost_usd` over configured `--max-cost` |
+| `cost-budget-unconfigured` | info | cost reported but no `--max-cost` configured; not enforced |
+
+Evidence is reported in three layers (`evidence_assessments`): existence, accessibility, and supports_conclusion. Network verification is disabled: this tool never initiates network requests or DNS lookups, accessibility/support stay `U`, and private/reserved/localhost evidence hosts are safety-refused offline and never PASS. `--verify-evidence` is accepted for compatibility but does nothing. Honest failure claims (`status: "failed"`, "not done") do not trigger `unproven-success`.
+
+Exit codes: `0` pass · `1` findings at/above `--fail-on` · `2` bad input.
+Drop it into CI as an acceptance gate after any agent job.
+
+## Trust signals: verified run log
+
+One-click check (copy-paste, no install, zero dependencies):
+
+```bash
+python3 agent_audit.py examples/good.jsonl --max-cost 2.00; echo exit=$?
+python3 agent_audit.py examples/bad.jsonl --max-cost 2.00; echo exit=$?
+python3 -m unittest discover tests
+```
+
+Verified locally 2026-12-19 (Python 3, offline, no network/DNS):
+
+| Case | Score | Verdict | Exit |
+|---|---:|---|---:|
+| `examples/good.jsonl` | 100 | PASS | 0 |
+| `examples/bad.jsonl` | 65 | FAIL | 1 |
+| unit tests (`tests/`) | 10/10 OK | — | 0 |
+
+Source under test: `agent_audit.py`, 155 lines,
+SHA256 `f298484c8cc5f4800d9d2af3260c5c397a31d8f831dd96c6f373c800cf94acbc`.
+Recompute it yourself: `sha256sum agent_audit.py`. If your hash differs,
+the run log above does not describe your copy.
+
+### Failure cases this kit is built to catch
+
+- **Unproven success** (`examples/bad.jsonl`): agent claims "done" with no
+  URL/path/commit evidence → `unproven-success`, FAIL 65, exit 1.
+- **Fake evidence**: evidence on reserved `.invalid`/`.test` hosts →
+  `fake-evidence`, FAIL. Private/localhost evidence hosts are
+  safety-refused offline and never PASS.
+- **Honest failure is not punished**: `status: "failed"` / "not done"
+  claims pass the success-claim rule; only false success is flagged.
+- **Cost overrun**: total `cost_usd` above `--max-cost` → `cost-overrun`,
+  FAIL, exit 1. No budget configured → explicit
+  `cost-budget-unconfigured` info finding, never silent.
+- **Secret leak / tool loop / silent failure / empty trace**: see Rules.
+
+### Honest boundaries
+
+- Offline by design: evidence accessibility and support stay `U`
+  (unverified). A real-looking URL with a fake path is **not** caught.
+- Rule-based trace audit only. It cannot prove work outside the trace,
+  and a PASS is not proof the underlying task truly succeeded.
+- No external users, reviews, or stars are claimed here; judge by the
+  run log, the tests, and the hash above.
+
+## Pricing and scope
+
+Currently free and MIT-licensed, with unlimited local runs. There is no
+paid tier, hosted service, retention, alerting, or team-review offering.
+Every rule above runs locally with the complete report; nothing is withheld
+behind a paywall. If it saves you one false "done", tell us which rule you
+want next via Issues.
+
+## License
+
+MIT

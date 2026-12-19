@@ -1,0 +1,2 @@
+{"type":"tool_call","name":"deploy","args":{"app":"demo"},"ok":true,"evidence":"https://example.com/health","cost_usd":0.02}
+{"type":"claim","text":"Deployed successfully","evidence":"https://example.com/health"}
