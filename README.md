@@ -7,6 +7,8 @@ recorded trace against fixed rules and cannot prove work outside that trace.
 (Not the same-name MCP static scanner.)
 
 > Issues / false positives: https://github.com/waveletbobo/agent-audit-kit/issues
+>
+> Project page / web playground: https://gate.wuqiongzhiwai.com/agent-audit-kit?src=github-audit-kit
 
 ## Why
 
@@ -73,7 +75,7 @@ python3 agent_audit.py report examples/bad.jsonl --format sarif > report.sarif
 ```
 
 Verified 2026-12-20: good trace 100 PASS exit 0, bad trace 65 FAIL exit 1,
-3 config examples above, unit tests 14/14 OK.
+3 config examples above, unit tests 17/17 OK.
 
 ## Trace format
 
@@ -113,13 +115,13 @@ python3 agent_audit.py examples/bad.jsonl --max-cost 2.00; echo exit=$?
 python3 -m unittest discover tests
 ```
 
-Verified locally 2026-12-19 (Python 3, offline, no network/DNS):
+Verified locally 2026-12-20 (Python 3, offline, no network/DNS):
 
 | Case | Score | Verdict | Exit |
 |---|---:|---|---:|
 | `examples/good.jsonl` | 100 | PASS | 0 |
 | `examples/bad.jsonl` | 65 | FAIL | 1 |
-| unit tests (`tests/`) | 14/14 OK | — | 0 |
+| unit tests (`tests/`) | 17/17 OK | — | 0 |
 
 Source under test: `agent_audit.py`, 273 lines + `rules.py`,
 SHA256 `c08cb1cf08da37cd022eb3075043192addcdfe466f36827fc982480aaf2a07b6`.
