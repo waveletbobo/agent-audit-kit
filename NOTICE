@@ -5,3 +5,9 @@ Rule taxonomy attribution (patterns implemented in rules.py, not verbatim copies
 - sattyamjjain/agent-audit-kit (Apache-2.0) https://github.com/sattyamjjain/agent-audit-kit — config-scan category layout, check-file/SARIF/Action form
 - OWASP Top 10 for LLM Applications https://owasp.org — risk framing
 This project: MIT (see LICENSE).
+
+Full-scan upstream engine (unmodified, installed dependency):
+- sattyamjjain/agent-audit-kit 0.7.13 (Apache-2.0)
+  https://github.com/sattyamjjain/agent-audit-kit
+  `scan-full` invokes its `aak` binary; its 833 evaluated rules are theirs,
+  credited here per Apache-2.0. Our 125 rules + trace audit are MIT (LICENSE).

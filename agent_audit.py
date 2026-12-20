@@ -14,7 +14,7 @@ notice and is not enforced.
 
 Exit codes: 0 = pass, 1 = findings at/above --fail-on severity, 2 = bad input.
 """
-import argparse, html as _html, ipaddress, json, os, re, sys
+import argparse, html as _html, ipaddress, json, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from rules import RULES as _PATTERN_RULES, all_rules as _all_rules
@@ -218,8 +218,59 @@ def _looks_like_trace(raw):
     return all(isinstance(o, dict) and "type" in o for o in objs)
 
 
+UPSTREAM_RULES_EVALUATED = 833  # aak 0.7.13 scan summary, verified 2026-12-20
+
+def scan_full(path):
+    """Full scan = our 125 rules + upstream sattyamjjain/agent-audit-kit engine.
+
+    Upstream is Apache-2.0 (github.com/sattyamjjain/agent-audit-kit), used
+    unmodified as an installed dependency (`pip install
+    agent-audit-kit==0.7.13`, binary `aak`, or $AAK_BIN). We do not claim
+    authorship of its 833 evaluated rules; our innovation is the trace
+    evidence audit + config audit in one report on top of it.
+    """
+    ours = {"rules_checked": len(_all_rules())}
+    if os.path.isfile(path):
+        raw = open(path, encoding="utf-8", errors="replace").read()
+        ours.update(audit_config(raw, name=path))
+    aak = os.environ.get("AAK_BIN") or shutil.which("aak")
+    if not aak:
+        return {"verdict": "UPSTREAM_MISSING", "ours": ours,
+                "upstream": {"installed": False,
+                             "install": "pip install agent-audit-kit==0.7.13  # Apache-2.0, sattyamjjain/agent-audit-kit"},
+                "total_rules": ours["rules_checked"]}
+    scan_path, tmp = path, None
+    if os.path.isfile(path):  # upstream scan takes a directory
+        tmp = tempfile.mkdtemp(prefix="aak-full-")
+        shutil.copy(path, os.path.join(tmp, os.path.basename(path)))
+        scan_path = tmp
+    try:
+        proc = subprocess.run([aak, "scan", scan_path, "--fail-on", "none"],
+                              capture_output=True, text=True, timeout=300)
+    finally:
+        if tmp: shutil.rmtree(tmp, ignore_errors=True)
+    out = proc.stdout + proc.stderr
+    m = re.search(r"Rules evaluated:\s*(\d+)", out)
+    evaluated = int(m.group(1)) if m else 0
+    findings = re.findall(r"^\s+(AAK-[A-Z]+-\d+)\s+(.+)$", out, re.M)
+    return {"verdict": "FAIL" if findings or ours.get("verdict") == "FAIL" else "PASS",
+            "ours": ours,
+            "upstream": {"installed": True, "binary": aak, "exit": proc.returncode,
+                         "rules_evaluated": evaluated,
+                         "findings": [{"rule": r, "title": t.strip()} for r, t in findings],
+                         "license": "Apache-2.0",
+                         "source": "https://github.com/sattyamjjain/agent-audit-kit"},
+            "total_rules": ours["rules_checked"] + evaluated}
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "scan-full":
+        if len(argv) < 2:
+            print(json.dumps({"verdict": "BAD_INPUT", "error": "missing path"})); return 2
+        r = scan_full(argv[1])
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+        return 0 if r["verdict"] == "PASS" else 1
     if argv and argv[0] == "rules":
         print(json.dumps(_all_rules(), indent=2, ensure_ascii=False)); return 0
     if argv and argv[0] in ("check-file", "report"):

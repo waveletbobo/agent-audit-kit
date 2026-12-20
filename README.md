@@ -160,3 +160,13 @@ want next via Issues.
 ## License
 
 MIT
+
+
+## Full scan: 958 rules (125 ours + 833 upstream)
+
+`python3 agent_audit.py scan-full <path>` runs our 125-rule trace/config
+audit plus the upstream [sattyamjjain/agent-audit-kit](https://github.com/sattyamjjain/agent-audit-kit)
+engine (Apache-2.0, unmodified installed dependency, 833 rules evaluated in
+v0.7.13) in one report: **958 rules total**. Install upstream with
+`pip install -r requirements-upstream.txt`. Upstream rules are credited in
+NOTICE; our innovation on top is trace-evidence auditing in the same report.

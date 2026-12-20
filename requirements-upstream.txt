@@ -1,0 +1,2 @@
+# Upstream full-scan engine, Apache-2.0, sattyamjjain/agent-audit-kit
+agent-audit-kit==0.7.13
