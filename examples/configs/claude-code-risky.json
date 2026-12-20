@@ -1,0 +1,6 @@
+{
+  "permissions": {"allow": ["Bash(*)", "Read", "Write"], "defaultMode": "bypassPermissions"},
+  "autoApprove": true,
+  "sandbox": false,
+  "env": {"ANTHROPIC_API_KEY": "sk-ant-api03-EXAMPLEONLYNOTREAL1234567890"}
+}

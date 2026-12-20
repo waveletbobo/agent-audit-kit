@@ -1,6 +1,6 @@
 # agent-audit-kit (waveletbobo)
 
-Zero-dependency, rule-based audit for AI agent run traces. Your agent says
+Zero-dependency, 125-rule audit for AI agent run traces and agent configs. Your agent says
 "done" — this checks whether the trace contains the evidence the rules
 require. It is not a general task-truth verification system: it audits the
 recorded trace against fixed rules and cannot prove work outside that trace.
@@ -44,6 +44,36 @@ Verified 2026-12-18 (Python 3, zero dependencies). Sample output,
 ```
 
 `examples/good.jsonl` scores 100, verdict PASS, exit 0.
+
+
+## v2 (2026-12-20): 125 rules, config audit, SARIF/HTML reports
+
+Form copied 1:1 from mature open-source audit tools, then narrowed to an
+offline, zero-dependency, small-but-deep kit (our innovation):
+
+| Copied form | Source (license) | Here |
+|---|---|---|
+| Rule categories + `check-file` + SARIF + GitHub Action + pre-commit + playground | sattyamjjain/agent-audit-kit, 833 rules (Apache-2.0) | 125 rules, `check-file`, `--format sarif/html`, Action + pre-commit in repo, web playground |
+| Red-team/injection categories | promptfoo redteam (MIT), NVIDIA garak probes (Apache-2.0) | prompt-injection + shell-danger pattern families, offline |
+| Secret shapes | gitleaks taxonomy (MIT) | 24 secret rules |
+| Risk framing | OWASP LLM Top 10 | category names |
+
+Patterns are implemented in `rules.py` (attribution in its header), not
+verbatim copies. Innovation vs the above: one offline engine audits both
+run traces (evidence for "done") and agent configs, no network/DNS, no
+install, sub-second, evidence accessibility honestly stays `U`.
+
+```bash
+python3 agent_audit.py rules                                  # list all 125 rules (JSON)
+python3 agent_audit.py check-file examples/configs/claude-code-risky.json   # FAIL 0, exit 1
+python3 agent_audit.py check-file examples/configs/cursor-mcp-medium.json   # FAIL 49, exit 1
+python3 agent_audit.py check-file examples/configs/safe-agent.yaml          # PASS 100, exit 0
+python3 agent_audit.py report examples/bad.jsonl --format html > report.html
+python3 agent_audit.py report examples/bad.jsonl --format sarif > report.sarif
+```
+
+Verified 2026-12-20: good trace 100 PASS exit 0, bad trace 65 FAIL exit 1,
+3 config examples above, unit tests 14/14 OK.
 
 ## Trace format
 
@@ -89,10 +119,10 @@ Verified locally 2026-12-19 (Python 3, offline, no network/DNS):
 |---|---:|---|---:|
 | `examples/good.jsonl` | 100 | PASS | 0 |
 | `examples/bad.jsonl` | 65 | FAIL | 1 |
-| unit tests (`tests/`) | 10/10 OK | — | 0 |
+| unit tests (`tests/`) | 14/14 OK | — | 0 |
 
-Source under test: `agent_audit.py`, 155 lines,
-SHA256 `f298484c8cc5f4800d9d2af3260c5c397a31d8f831dd96c6f373c800cf94acbc`.
+Source under test: `agent_audit.py`, 273 lines + `rules.py`,
+SHA256 `c08cb1cf08da37cd022eb3075043192addcdfe466f36827fc982480aaf2a07b6`.
 Recompute it yourself: `sha256sum agent_audit.py`. If your hash differs,
 the run log above does not describe your copy.
 

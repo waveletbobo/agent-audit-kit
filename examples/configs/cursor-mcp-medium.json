@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem"]},
+    "remote-tools": {"url": "http://tools.example.org/mcp"}
+  },
+  "timeout": 30
+}

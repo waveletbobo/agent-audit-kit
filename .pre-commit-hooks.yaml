@@ -1,0 +1,5 @@
+- id: agent-audit-kit
+  name: agent-audit-kit
+  entry: python3 agent_audit.py check-file
+  language: system
+  types: [file]

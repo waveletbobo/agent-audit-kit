@@ -1,0 +1,11 @@
+agent:
+  name: safe-agent
+  tools: [read_file, search]
+  approval: required
+  confirm_before_write: true
+  sandbox: true
+  timeout: 60
+  max_cost: 2.00
+  budget: 10
+  allowlist: [api.example.com]
+  allowed_hosts: [api.example.com]

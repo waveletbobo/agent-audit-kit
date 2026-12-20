@@ -1,0 +1,7 @@
+Rule taxonomy attribution (patterns implemented in rules.py, not verbatim copies):
+- gitleaks (MIT) https://github.com/gitleaks/gitleaks — secret-shape taxonomy
+- promptfoo (MIT) https://github.com/promptfoo/promptfoo — red-team categories
+- NVIDIA garak (Apache-2.0) https://github.com/NVIDIA/garak — probe families
+- sattyamjjain/agent-audit-kit (Apache-2.0) https://github.com/sattyamjjain/agent-audit-kit — config-scan category layout, check-file/SARIF/Action form
+- OWASP Top 10 for LLM Applications https://owasp.org — risk framing
+This project: MIT (see LICENSE).
